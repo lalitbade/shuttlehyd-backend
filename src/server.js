@@ -10,6 +10,7 @@ import { connectDB } from './config/db.js';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { setupSocket } from './socket/index.js';
+import { bootstrapAdmin } from './utils/bootstrapAdmin.js';
 
 import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
@@ -24,15 +25,21 @@ import adminRoutes from './routes/adminRoutes.js';
 import searchRoutes from './routes/searchRoutes.js';
 import platformRoutes from './routes/platformRoutes.js';
 
-connectDB();
+connectDB().then(bootstrapAdmin);
 
 const app = express();
 const httpServer = createServer(app);
 app.set('trust proxy', 1);
 
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  if (env.clientUrls.includes(origin)) return true;
+  return env.clientOriginPatterns.some((pattern) => pattern.test(origin));
+};
+
 const corsOptions = {
   origin(origin, callback) {
-    if (!origin || env.clientUrls.includes(origin)) {
+    if (isAllowedOrigin(origin)) {
       callback(null, true);
       return;
     }
@@ -42,7 +49,16 @@ const corsOptions = {
 };
 
 const io = new Server(httpServer, {
-  cors: { origin: env.clientUrls, methods: ['GET', 'POST'] },
+  cors: {
+    origin(origin, callback) {
+      if (isAllowedOrigin(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(new Error(`Socket CORS blocked origin: ${origin}`));
+    },
+    methods: ['GET', 'POST'],
+  },
 });
 setupSocket(io);
 app.set('io', io);

@@ -21,6 +21,7 @@ export const formatUser = (user) => {
     badges: u.badges || [],
     referralCode: u.referralCode,
     isVerified: u.isVerified,
+    isBanned: u.isBanned,
     groups: u.groups,
   };
 };

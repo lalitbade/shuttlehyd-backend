@@ -44,6 +44,26 @@ export const getAllUsers = asyncHandler(async (req, res) => {
   sendSuccess(res, { users: users.map(formatUser) });
 });
 
+export const updateUserRole = asyncHandler(async (req, res) => {
+  const { role } = req.body;
+  const allowedRoles = ['user', 'moderator', 'admin'];
+  if (!allowedRoles.includes(role)) return sendError(res, 'Invalid role', 400);
+
+  const user = await User.findById(req.params.id);
+  if (!user) return sendError(res, 'User not found', 404);
+
+  if (user.role === 'admin' && role !== 'admin') {
+    const adminCount = await User.countDocuments({ role: 'admin' });
+    if (adminCount <= 1) return sendError(res, 'At least one admin account is required', 400);
+  }
+
+  user.role = role;
+  if (role === 'admin') user.isVerified = true;
+  await user.save();
+
+  sendSuccess(res, { user: formatUser(user) }, 200, 'User role updated');
+});
+
 export const banUser = asyncHandler(async (req, res) => {
   const user = await User.findByIdAndUpdate(req.params.id, { isBanned: true }, { new: true });
   if (!user) return sendError(res, 'User not found', 404);
