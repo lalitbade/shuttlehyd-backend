@@ -19,6 +19,7 @@ export const register = asyncHandler(async (req, res) => {
     name,
     email,
     password,
+    isVerified: true,
     referralCode: uuidv4().slice(0, 8).toUpperCase(),
     referredBy,
   });
